@@ -8,8 +8,10 @@ import {
   Edit3, 
   X,
   Database,
-  Mail
+  Mail,
+  Trash2
 } from "lucide-react";
+import { deleteAccountAndData } from "../services/accountService";
 
 interface UserProfileBadgeProps {
   userDoc: UserProfileDoc | null;
@@ -27,6 +29,10 @@ export const UserProfileBadge: React.FC<UserProfileBadgeProps> = ({
   const [editScreenName, setEditScreenName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const handleGoogleSignIn = async () => {
     setIsGoogleSigningIn(true);
@@ -70,7 +76,33 @@ export const UserProfileBadge: React.FC<UserProfileBadgeProps> = ({
     }
   };
 
+  const handleDeleteAccount = async () => {
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteAccountAndData();
+      setShowEditModal(false);
+      setShowDeleteConfirm(false);
+      if (triggerNotification) triggerNotification("Your account and data were deleted.");
+    } catch (err: unknown) {
+      console.error("Account deletion failed:", err);
+      const code = (err as { code?: string })?.code;
+      setDeleteError(
+        code === "auth/popup-closed-by-user"
+          ? "Sign-in was cancelled, so the account was not removed. Try again."
+          : err instanceof Error
+            ? err.message
+            : "Account deletion failed. Try again."
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const handleOpenEdit = () => {
+    setShowDeleteConfirm(false);
+    setDeleteConfirmText("");
+    setDeleteError(null);
     if (userDoc) {
       setEditName(userDoc.name || "");
       setEditScreenName(userDoc.screenName || "");
@@ -261,6 +293,49 @@ export const UserProfileBadge: React.FC<UserProfileBadgeProps> = ({
                 </button>
               </div>
             </form>
+
+            <div className="border-t border-slate-800 pt-3 space-y-2">
+              {!showDeleteConfirm ? (
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="flex items-center gap-1.5 text-[11px] font-bold text-red-400 hover:text-red-300 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete account
+                </button>
+              ) : (
+                <div className="space-y-2 p-3 rounded-lg border border-red-900/60 bg-red-950/20">
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    This permanently deletes your profile, saved builds and the projects you published. It cannot be undone. Type <strong className="text-red-300">DELETE</strong> to confirm.
+                  </p>
+                  <input
+                    type="text"
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-200 text-xs focus:border-red-500 focus:outline-none"
+                  />
+                  {deleteError && <p className="text-[11px] text-red-400">{deleteError}</p>}
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText(""); setDeleteError(null); }}
+                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold rounded-lg transition cursor-pointer"
+                    >
+                      Keep account
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleteConfirmText !== "DELETE" || isDeleting}
+                      onClick={handleDeleteAccount}
+                      className="px-3 py-1.5 bg-red-900 hover:bg-red-800 disabled:opacity-40 disabled:cursor-not-allowed text-red-50 text-[11px] font-bold rounded-lg transition cursor-pointer"
+                    >
+                      {isDeleting ? "Deleting..." : "Delete forever"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
           </div>
         </div>

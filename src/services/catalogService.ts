@@ -7,7 +7,7 @@ import {
   query,
   limit
 } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { auth, db } from "../lib/firebase";
 import { HardwareComponent } from "../types";
 import { SUPPLIER_CATALOG } from "../data";
 
@@ -22,6 +22,16 @@ export interface ManagedCatalogItem extends HardwareComponent {
 
 let memoryCatalogCache: HardwareComponent[] = [...SUPPLIER_CATALOG];
 let isCatalogSeeded = false;
+
+/**
+ * Catalog writes are restricted to admins by firestore.rules (the `admin` custom claim)
+ */
+async function currentUserIsAdmin(): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user) return false;
+  const tokenResult = await user.getIdTokenResult();
+  return tokenResult.claims.admin === true;
+}
 
 /**
  * Retrieves the hardware catalog with live Firestore synchronization and local fallback
@@ -41,8 +51,13 @@ export async function fetchManagedCatalog(): Promise<HardwareComponent[]> {
         return items;
       }
     }
+
+    // If Firestore collection is empty, trigger background seed and return initial seed
+    seedCatalogToFirestore().catch((err) =>
+      { console.warn("Background catalog seeding failed:", err); }
+    );
   } catch (error) {
-    console.info("Firestore catalog fetch fallback to local seed:", error);
+    console.warn("Firestore catalog fetch fallback to local seed:", error);
   }
 
   return memoryCatalogCache;
@@ -92,6 +107,8 @@ export function subscribeToManagedCatalog(
 export async function seedCatalogToFirestore(): Promise<void> {
   if (isCatalogSeeded) return;
   try {
+    if (!(await currentUserIsAdmin())) return;
+
     const catalogColl = collection(db, "hardwareCatalog");
     const snapshot = await getDocs(query(catalogColl, limit(5)));
     

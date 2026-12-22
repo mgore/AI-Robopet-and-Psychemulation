@@ -18,24 +18,30 @@ import {
   getDocFromServer,
   onSnapshot 
 } from "firebase/firestore";
+import fileConfig from "../../firebase-applet-config.json";
 
 const env = (import.meta as any).env ?? {};
 
+// Each value comes from a VITE_FIREBASE_* variable first, then from
+// firebase-applet-config.json (placeholders unless filled in).
+const pick = (envKey: string, fallback: string | undefined) =>
+  (env[envKey] as string | undefined)?.trim() || fallback || "";
+
 export const firebaseConfig = {
-  projectId: (env.VITE_FIREBASE_PROJECT_ID as string | undefined)?.trim() || "your-project-id",
-  appId: (env.VITE_FIREBASE_APP_ID as string | undefined)?.trim() || "1:000000000000:web:0000000000000000000000",
-  apiKey: (env.VITE_FIREBASE_API_KEY as string | undefined)?.trim() || "YOUR_FIREBASE_API_KEY",
-  authDomain: (env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined)?.trim() || "your-project-id.firebaseapp.com",
-  firestoreDatabaseId: (env.VITE_FIREBASE_FIRESTORE_DATABASE_ID as string | undefined)?.trim() || "(default)",
-  storageBucket: (env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined)?.trim() || "your-project-id.firebasestorage.app",
-  messagingSenderId: (env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined)?.trim() || "000000000000",
-  measurementId: (env.VITE_FIREBASE_MEASUREMENT_ID as string | undefined)?.trim() || "",
-  oAuthClientId: (env.VITE_FIREBASE_OAUTH_CLIENT_ID as string | undefined)?.trim() || "",
-  recaptchaSiteKey: (env.VITE_FIREBASE_RECAPTCHA_SITE_KEY as string | undefined)?.trim() || "",
+  projectId: pick("VITE_FIREBASE_PROJECT_ID", fileConfig.projectId),
+  appId: pick("VITE_FIREBASE_APP_ID", fileConfig.appId),
+  apiKey: pick("VITE_FIREBASE_API_KEY", fileConfig.apiKey),
+  authDomain: pick("VITE_FIREBASE_AUTH_DOMAIN", fileConfig.authDomain),
+  firestoreDatabaseId: pick("VITE_FIREBASE_FIRESTORE_DATABASE_ID", fileConfig.firestoreDatabaseId) || "(default)",
+  storageBucket: pick("VITE_FIREBASE_STORAGE_BUCKET", fileConfig.storageBucket),
+  messagingSenderId: pick("VITE_FIREBASE_MESSAGING_SENDER_ID", fileConfig.messagingSenderId),
+  measurementId: pick("VITE_FIREBASE_MEASUREMENT_ID", fileConfig.measurementId),
+  oAuthClientId: pick("VITE_FIREBASE_OAUTH_CLIENT_ID", fileConfig.oAuthClientId),
+  recaptchaSiteKey: pick("VITE_FIREBASE_RECAPTCHA_SITE_KEY", fileConfig.recaptchaSiteKey),
 };
 
 if (!env.VITE_FIREBASE_API_KEY || !env.VITE_FIREBASE_PROJECT_ID || !env.VITE_FIREBASE_APP_ID) {
-  console.warn("Firebase is not configured. Set VITE_FIREBASE_* variables in your local .env file before enabling auth.");
+  console.warn("Firebase is not fully configured from env. Set VITE_FIREBASE_* variables in your local .env file before enabling auth.");
 }
 
 const app = initializeApp(firebaseConfig);
@@ -233,8 +239,7 @@ export async function getIdToken(): Promise<string | null> {
 
 export async function getAccessToken(): Promise<string | null> {
   if (!auth.currentUser) return null;
-  const token = await auth.currentUser.getIdToken();
-  return token;
+  return auth.currentUser.getIdToken();
 }
 
 export { signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile };

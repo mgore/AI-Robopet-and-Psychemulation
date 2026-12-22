@@ -9,6 +9,7 @@ import {
   Copy,
   Check
 } from "lucide-react";
+import { ReportButton } from "../ReportButton";
 import { HardwareComponent, GeneratedScript } from "../../types";
 
 interface CodeGeneratorTabProps {
@@ -137,7 +138,7 @@ export const CodeGeneratorTab: React.FC<CodeGeneratorTabProps> = ({
         <button
           onClick={onGenerateCode}
           disabled={scriptLoading}
-          className="w-full sm:w-auto px-5 py-3 bg-cyan-600 hover:bg-cyan-500 text-white font-bold font-mono text-xs rounded hover:shadow-[0_0_15px_rgba(6,182,212,0.3)] border-0 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+          className="w-full sm:w-auto px-5 py-3 bg-violet-600 hover:bg-violet-500 text-white font-bold font-mono text-xs rounded hover:shadow-[0_0_15px_rgba(255,0,229,0.35)] border-0 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
         >
           {scriptLoading ? (
             <>
@@ -162,6 +163,12 @@ export const CodeGeneratorTab: React.FC<CodeGeneratorTabProps> = ({
               <Terminal className="w-4 h-4 text-cyan-500" />
               Filename: {generatedScript.scriptTitle}
             </span>
+            <div className="flex items-center gap-3">
+            <ReportButton
+              targetType="ai_output"
+              targetId="code-generator"
+              excerpt={`${generatedScript.scriptTitle}\n${generatedScript.codeBlock}`}
+            />
             <button
               onClick={() => onCopy(generatedScript.codeBlock)}
               className="px-2.5 py-1 bg-slate-900 border border-slate-800 hover:border-cyan-500 text-slate-400 hover:text-white rounded flex items-center gap-1 font-mono text-[11px] transition cursor-pointer"
@@ -178,6 +185,7 @@ export const CodeGeneratorTab: React.FC<CodeGeneratorTabProps> = ({
                 </>
               )}
             </button>
+            </div>
           </div>
 
           {/* Prerequisites */}

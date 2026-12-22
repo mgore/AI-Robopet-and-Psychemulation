@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { ReportButton } from "./ReportButton";
 import { 
   Users, 
   Camera, 
@@ -758,6 +759,13 @@ export const CommunityCommons: React.FC<CommunityCommonsProps> = ({
                         <MessageSquare className="w-3.5 h-3.5 text-violet-400" />
                         <span>{post.comments.length} Discussion Notes</span>
                       </span>
+
+                      <ReportButton
+                        targetType="community_post"
+                        targetId={String(post.id)}
+                        excerpt={post.title}
+                        triggerNotification={triggerNotification}
+                      />
                     </div>
 
                     {/* Existing Comments */}

@@ -7,9 +7,11 @@ import {
   Terminal,
   Sparkles,
   Layers,
-  Cpu
+  Cpu,
+  AlertTriangle
 } from "lucide-react";
 import { LLMResult } from "../../types";
+import { ReportButton } from "../ReportButton";
 import { NeuralTrainingSearch } from "../NeuralTrainingSearch";
 
 interface LLMBrainTabProps {
@@ -178,6 +180,27 @@ export const LLMBrainTab: React.FC<LLMBrainTabProps> = ({
           {/* Execution Result Area */}
           {llmResult && !llmLoading && (
             <div className="flex flex-col gap-4">
+              {llmResult.isSimulated && (
+                <div
+                  role="status"
+                  className="p-3 bg-amber-950/60 border border-amber-700/70 rounded-lg flex items-start gap-2 text-xs text-amber-200"
+                >
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+                  <span>
+                    <strong className="font-bold">Simulated result.</strong>{" "}
+                    {llmResult.simulationNotice ||
+                      "The AI service is unavailable, so this reasoning and sensor telemetry come from a local simulator, not an AI model or real hardware."}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-end">
+                <ReportButton
+                  targetType="ai_output"
+                  targetId="llm-brain-simulation"
+                  label="Report this AI response"
+                  excerpt={[llmResult.innerThoughts, llmResult.robotSpeech].filter(Boolean).join("\n")}
+                />
+              </div>
               {/* Inner monologue thoughts */}
               <div className="p-4 bg-slate-950 border border-slate-850 rounded-lg flex flex-col gap-2">
                 <div className="flex items-center justify-between text-xs text-slate-400 font-mono border-b border-slate-900 pb-2">

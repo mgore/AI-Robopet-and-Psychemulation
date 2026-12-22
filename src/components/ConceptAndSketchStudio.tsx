@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { ReportButton } from "./ReportButton";
 import { 
   Sparkles, 
   Image as ImageIcon, 
@@ -37,6 +38,16 @@ import {
   generateEngineeringPdfSpecSheet,
   downloadFileBlob
 } from "../utils/cadExportGenerators";
+
+const encodeSvgText = (value: string) => encodeURIComponent(
+  value.replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&apos;"
+  })[character]!)
+);
 
 interface ConceptAndSketchStudioProps {
   robotType: "wheeled_rover" | "robotic_arm" | "hexapod";
@@ -313,10 +324,10 @@ export const ConceptAndSketchStudio: React.FC<ConceptAndSketchStudioProps> = ({
       <rect x="220" y="160" width="360" height="200" rx="20" fill="${chassisFill}" stroke="${accentHex}" stroke-width="3.5"/>
       <rect x="260" y="190" width="280" height="90" rx="10" fill="%230f172a" stroke="${secondaryHex}" stroke-width="2"/>
       <text x="400" y="235" fill="${secondaryHex}" font-family="monospace" font-size="16" font-weight="bold" text-anchor="middle">
-        ${type.toUpperCase().replace("_", " ")}
+        ${encodeSvgText(type.toUpperCase().replace("_", " "))}
       </text>
       <text x="400" y="260" fill="%2394a3b8" font-family="monospace" font-size="12" text-anchor="middle">
-        MCU: ${mcu} • CATEGORY: ${category.label.toUpperCase()}
+        MCU: ${encodeSvgText(mcu)} • CATEGORY: ${category.label.toUpperCase()}
       </text>
       <!-- Wheels / Actuators -->
       <rect x="150" y="180" width="50" height="160" rx="10" fill="%23020617" stroke="%2364748b" stroke-width="2.5"/>
@@ -329,8 +340,8 @@ export const ConceptAndSketchStudio: React.FC<ConceptAndSketchStudioProps> = ({
       <!-- Metadata Badge -->
       <rect x="30" y="30" width="310" height="100" rx="10" fill="%23020617" fill-opacity="0.90" stroke="${accentHex}" stroke-width="1.5"/>
       <text x="45" y="55" fill="${secondaryHex}" font-family="monospace" font-size="12" font-weight="bold">${category.label.toUpperCase()}</text>
-      <text x="45" y="75" fill="%2394a3b8" font-family="sans-serif" font-size="10">CHASSIS: ${material}</text>
-      <text x="45" y="93" fill="${accentHex}" font-family="sans-serif" font-size="10">ACCENT: ${accent}</text>
+      <text x="45" y="75" fill="%2394a3b8" font-family="sans-serif" font-size="10">CHASSIS: ${encodeSvgText(material)}</text>
+      <text x="45" y="93" fill="${accentHex}" font-family="sans-serif" font-size="10">ACCENT: ${encodeSvgText(accent)}</text>
       <text x="45" y="112" fill="%2310b981" font-family="monospace" font-size="9">HIGH RESOLUTION CAD SPECIFICATION</text>
     </svg>`;
   };
@@ -341,17 +352,22 @@ export const ConceptAndSketchStudio: React.FC<ConceptAndSketchStudioProps> = ({
     const mcu = activeDrawer.find(d => d.category === "Microcontroller" || d.category === "SBC")?.name || "ESP32-WROOM-32E";
 
     if (type === "png") {
-      if (activeImage && activeImage.url.startsWith("data:image/png")) {
+      const pngMatch = activeImage?.url.match(/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/);
+      if (pngMatch) {
+        const bytes = Uint8Array.from(atob(pngMatch[1]), character => character.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
         const a = document.createElement("a");
-        a.href = activeImage.url;
+        a.href = url;
         a.download = `${baseFilename}-render.png`;
         a.click();
+        URL.revokeObjectURL(url);
       } else {
-        // Render raster canvas from SVG or active data
-        const a = document.createElement("a");
-        a.href = activeImage ? activeImage.url : createProceduralSvg(currentCategory, chassisMaterial, accentColor, robotType, mcu);
-        a.download = `${baseFilename}-render.svg`;
-        a.click();
+        const svgPrefix = "data:image/svg+xml;utf8,";
+        const svgUrl = activeImage?.url.startsWith(svgPrefix)
+          ? activeImage.url
+          : createProceduralSvg(currentCategory, chassisMaterial, accentColor, robotType, mcu);
+        const svgData = decodeURIComponent(svgUrl.slice(svgPrefix.length));
+        downloadFileBlob(svgData, `${baseFilename}-render.svg`, "image/svg+xml");
       }
       triggerDownloadToast("PNG / High-Res Visual Render");
     } else if (type === "svg") {
@@ -374,13 +390,16 @@ export const ConceptAndSketchStudio: React.FC<ConceptAndSketchStudioProps> = ({
       triggerDownloadToast("STEP AP214 CAD Solid Model");
     } else if (type === "pdf") {
       const pdfHtml = generateEngineeringPdfSpecSheet(robotType, chassisMaterial, accentColor, budget, activeDrawer);
-      const printWindow = window.open("", "_blank");
+      const pdfUrl = URL.createObjectURL(new Blob([pdfHtml], { type: "text/html" }));
+      const printWindow = window.open(pdfUrl, "_blank");
       if (printWindow) {
-        printWindow.document.write(pdfHtml);
-        printWindow.document.close();
-        printWindow.focus();
-        setTimeout(() => { printWindow.print(); }, 250);
+        setTimeout(() => {
+          printWindow.focus();
+          printWindow.print();
+          URL.revokeObjectURL(pdfUrl);
+        }, 500);
       } else {
+        URL.revokeObjectURL(pdfUrl);
         downloadFileBlob(pdfHtml, `${baseFilename}-engineering-blueprint.html`, "text/html");
       }
       triggerDownloadToast("Engineering Drawing Blueprint Spec Sheet");
@@ -584,7 +603,7 @@ Custom Directives: ${customPrompt || "Precision robotic assembly with functional
             <button
               onClick={() => generateCategoryConcept(activeCategoryId)}
               disabled={isGenerating || batchGenerating}
-              className="w-full h-11 bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-800 disabled:text-slate-600 text-white font-mono font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-lg transition uppercase tracking-wider cursor-pointer"
+              className="w-full h-11 bg-violet-600 hover:bg-violet-500 disabled:bg-slate-800 disabled:text-slate-600 text-white font-mono font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-lg transition uppercase tracking-wider cursor-pointer"
             >
               {isGenerating ? (
                 <>
@@ -652,7 +671,7 @@ Custom Directives: ${customPrompt || "Precision robotic assembly with functional
               <div className="flex flex-col items-center gap-3 text-center p-6">
                 <div className="relative">
                   <div className="w-14 h-14 rounded-full border-2 border-cyan-500/20 border-t-cyan-400 animate-spin" />
-                  <Sparkles className="w-6 h-6 text-cyan-400 absolute inset-0 m-auto animate-pulse" />
+                  <Sparkles className="w-6 h-6 text-violet-400 absolute inset-0 m-auto animate-pulse" />
                 </div>
                 <div className="font-mono text-sm text-slate-200 font-bold">
                   Synthesizing {currentCategory.label}
@@ -682,6 +701,12 @@ Custom Directives: ${customPrompt || "Precision robotic assembly with functional
 
                 {/* Action buttons top-right */}
                 <div className="absolute top-3 right-3 flex items-center gap-2 opacity-90 group-hover:opacity-100 transition-opacity">
+                  <ReportButton
+                    targetType="ai_output"
+                    targetId={`concept-image-${currentCategory.label}`}
+                    excerpt={`${currentCategory.label} / ${chassisMaterial} / ${accentColor}`}
+                    className="p-2 bg-slate-900/90 hover:bg-slate-800 rounded-lg border border-slate-700 shadow-lg"
+                  />
                   <button
                     onClick={() => { setExpandedPreview(true); }}
                     className="p-2 bg-slate-900/90 hover:bg-slate-800 text-white rounded-lg border border-slate-700 shadow-lg cursor-pointer transition"
@@ -713,7 +738,7 @@ Custom Directives: ${customPrompt || "Precision robotic assembly with functional
                 </p>
                 <button
                   onClick={() => generateCategoryConcept(activeCategoryId)}
-                  className="mt-2 px-3 py-1.5 bg-cyan-600/90 hover:bg-cyan-500 text-white rounded-lg font-mono text-[11px] flex items-center gap-1.5 cursor-pointer"
+                  className="mt-2 px-3 py-1.5 bg-violet-600/90 hover:bg-violet-500 text-white rounded-lg font-mono text-[11px] flex items-center gap-1.5 cursor-pointer"
                 >
                   <Camera className="w-3.5 h-3.5" />
                   <span>Synthesize Render Now</span>
@@ -726,7 +751,7 @@ Custom Directives: ${customPrompt || "Precision robotic assembly with functional
           <div className="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-bold text-slate-300 flex items-center gap-1.5">
-                <Wand2 className="w-3.5 h-3.5 text-cyan-400" />
+                <Wand2 className="w-3.5 h-3.5 text-violet-400" />
                 <span>AI Prompt Image Editor (gemini-3.1-flash-image-preview)</span>
               </span>
               {editSuccessMsg && (
@@ -773,7 +798,7 @@ Custom Directives: ${customPrompt || "Precision robotic assembly with functional
               <button
                 onClick={() => generateCategoryConcept(activeCategoryId, editPrompt.trim())}
                 disabled={isEditing || !editPrompt.trim() || !activeImage}
-                className="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-800 disabled:text-slate-600 text-white font-mono font-bold text-xs rounded-lg flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                className="px-3.5 py-2 bg-violet-600 hover:bg-violet-500 disabled:bg-slate-800 disabled:text-slate-600 text-white font-mono font-bold text-xs rounded-lg flex items-center gap-1.5 transition cursor-pointer shrink-0"
               >
                 {isEditing ? (
                   <>

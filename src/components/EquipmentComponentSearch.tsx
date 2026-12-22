@@ -105,7 +105,11 @@ export const EquipmentComponentSearch: React.FC<EquipmentComponentSearchProps> =
     "TB6612FNG dual motor driver",
     "RPLIDAR 360 laser scanner",
     "VL53L0X Time-of-Flight sensor",
-    "BNO085 9-DOF IMU sensor"
+    "BNO085 9-DOF IMU sensor",
+    "MG996R metal gear servo",
+    "2S 7.4V LiPo battery pack",
+    "TXS0108E logic level shifter",
+    "Raspberry Pi Camera Module 3"
   ];
 
   // Filter sample components based on active criteria

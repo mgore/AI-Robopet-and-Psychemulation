@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { HardwareComponent } from "../../types";
 import { ShowcaseProject } from "../../services/projectCollaborationService";
+import { ReportButton } from "../ReportButton";
 
 interface CommunityShowcaseTabProps {
   showcaseSearch: string;
@@ -148,15 +149,22 @@ export const CommunityShowcaseTab: React.FC<CommunityShowcaseTabProps> = ({
                             Time: <strong className="text-slate-400">{proj.workTimeDays}d</strong>
                           </span>
                         </div>
-                        <div
-                          className="flex items-center gap-1.5 hover:text-rose-400 transition"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onLikeProject(proj.id);
-                          }}
-                        >
-                          <Heart className="w-3.5 h-3.5 text-rose-500 fill-current" />
-                          <span>{proj.likes}</span>
+                        <div className="flex items-center gap-3">
+                          <ReportButton
+                            targetType="showcase_project"
+                            targetId={proj.id}
+                            excerpt={`${proj.title}: ${proj.description}`}
+                          />
+                          <div
+                            className="flex items-center gap-1.5 hover:text-rose-400 transition"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onLikeProject(proj.id);
+                            }}
+                          >
+                            <Heart className="w-3.5 h-3.5 text-rose-500 fill-current" />
+                            <span>{proj.likes}</span>
+                          </div>
                         </div>
                       </div>
                     </div>

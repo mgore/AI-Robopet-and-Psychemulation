@@ -91,6 +91,24 @@ export const DATASHEET_ENTRIES: DatasheetRow[] = [
     sourceGroup: "DigiKey Filter 721"
   },
   {
+    productName: "MYIR Tech MYC-C7Z015 System-on-Module (Zynq-7015)",
+    category: "SOM / FPGA & MPSoC",
+    manufacturer: "MYIR Tech Limited",
+    coreProcessor: "Dual-Core ARM Cortex-A9 MPCore",
+    coProcessorOrNPU: "Xilinx 7-Series Artix-7 FPGA (74K Logic Cells, 160 DSP Slices)",
+    clockSpeed: "667 MHz / 866 MHz",
+    ramAndFlash: "1GB DDR3 SDRAM + 4GB eMMC Flash + 32MB QSPI Flash",
+    connectorType: "2x 140-pin 0.8mm Pitch Board-to-Board Connectors",
+    voltage: "5.0V DC input",
+    interface: "Gigabit Ethernet PHY, USB 2.0 OTG PHY, PCIe Gen2, 2x CAN, 2x SPI, 2x I2C, 2x UART, 106 User I/Os",
+    operatingTemp: "-40°C ~ +85°C (Industrial)",
+    specs: "Industrial Grade Zynq-7000 SoC module for high-speed signal processing, machine vision, and real-time motion control.",
+    priceUSD: 119.00,
+    url: "https://www.digikey.com/en/products/filter/microcontroller-microprocessor-fpga-som-modules/721",
+    origin: "USA / Global Supply",
+    sourceGroup: "DigiKey Filter 721"
+  },
+  {
     productName: "Microchip PolarFire SoC MPFS250T RISC-V FPGA Module",
     category: "SOM / FPGA & MPSoC",
     manufacturer: "Microchip Technology / Aries",

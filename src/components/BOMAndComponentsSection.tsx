@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { 
   FileText, 
   Download, 
@@ -81,23 +81,30 @@ export const BOMAndComponentsSection: React.FC<BOMAndComponentsSectionProps> = (
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("All");
   const [natoFilterOnly, setNatoFilterOnly] = useState(false);
 
-  // Filter components in catalog
-  const filteredCatalog = catalog.filter((item) => {
-    const matchesSearch =
-      item.name.toLowerCase().includes(supplierSearch.toLowerCase()) ||
-      item.specs.toLowerCase().includes(supplierSearch.toLowerCase()) ||
-      item.category.toLowerCase().includes(supplierSearch.toLowerCase()) ||
-      (item.manufacturer && item.manufacturer.toLowerCase().includes(supplierSearch.toLowerCase()));
+  const filteredCatalog = useMemo(() => {
+    const query = supplierSearch.trim().toLowerCase();
 
-    const matchesCategory =
-      selectedCategoryFilter === "All" || item.category === selectedCategoryFilter;
+    return catalog.filter((item) => {
+      const matchesSearch =
+        !query ||
+        item.name.toLowerCase().includes(query) ||
+        item.specs.toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query) ||
+        (item.manufacturer && item.manufacturer.toLowerCase().includes(query));
 
-    const matchesNato = !natoFilterOnly || item.isNatoAligned;
+      const matchesCategory =
+        selectedCategoryFilter === "All" || item.category === selectedCategoryFilter;
 
-    return matchesSearch && matchesCategory && matchesNato;
-  });
+      const matchesNato = !natoFilterOnly || item.isNatoAligned;
 
-  const contingencyTotal = contingencyList.reduce((sum, item) => sum + item.estimatedPriceUSD, 0);
+      return matchesSearch && matchesCategory && matchesNato;
+    });
+  }, [catalog, natoFilterOnly, selectedCategoryFilter, supplierSearch]);
+
+  const contingencyTotal = useMemo(
+    () => contingencyList.reduce((sum, item) => sum + item.estimatedPriceUSD, 0),
+    [contingencyList]
+  );
 
   return (
     <div id="section-bom-components" className="bg-slate-900/40 rounded-xl border border-slate-800 p-5 shadow-2xl flex flex-col gap-4">

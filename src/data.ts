@@ -487,6 +487,25 @@ const rawSupplierCatalog: HardwareComponent[] = [
     ]
   },
   {
+    id: "myir_zynq_7015",
+    name: "MYIR Tech MYC-C7Z015 System-on-Module (Zynq-7015)",
+    category: "SOM / FPGA & MPSoC",
+    estimatedPriceUSD: 119,
+    specs: "Dual Cortex-A9 (667/866MHz) + Artix-7 FPGA (74K Logic Cells) + 1GB DDR3 + 4GB eMMC",
+    roleInProject: "Configurable hardware logic for multi-channel encoder quadrature decoding and gigabit sensor streaming.",
+    voltage: "5.0V DC input",
+    interface: "GbE PHY, USB 2.0 OTG, PCIe Gen2, 2x CAN, 2x SPI, 2x I2C, 2x UART, 106 User I/Os",
+    manufacturer: "MYIR Tech Limited",
+    productUrl: "https://www.myirtech.com/list.asp?id=516",
+    originCountry: "USA / Global Supply",
+    isNatoAligned: true,
+    natoAllianceNote: "AMD Xilinx Zynq-7000 SoC architecture with full Vivado design suite toolchain support",
+    authorizedSuppliers: [
+      { name: "DigiKey", region: "USA (Thief River Falls, MN)", url: "https://www.digikey.com/en/products/detail/myir-tech-limited/MYC-C7Z015-4E1D-667-C/8535182" },
+      { name: "Mouser Electronics", region: "USA (Mansfield, TX)", url: "https://www.mouser.com/c/?q=MYC-C7Z015" }
+    ]
+  },
+  {
     id: "microchip_polarfire_soc",
     name: "Microchip PolarFire SoC MPFS250T RISC-V FPGA Module",
     category: "SOM / FPGA & MPSoC",
