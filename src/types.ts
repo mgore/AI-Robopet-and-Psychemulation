@@ -88,6 +88,9 @@ export interface LLMResult {
   robotSpeech: string;
   sensoryFeedbackMock: string;
   explanationOfAutonomy: string;
+  // Set by the server when the result came from the local simulator instead of Gemini
+  isSimulated?: boolean;
+  simulationNotice?: string;
 }
 
 export interface GeneratedScript {

@@ -14,9 +14,11 @@ services:
         VITE_FIREBASE_MEASUREMENT_ID: ${VITE_FIREBASE_MEASUREMENT_ID:-}
         VITE_FIREBASE_OAUTH_CLIENT_ID: ${VITE_FIREBASE_OAUTH_CLIENT_ID:-}
         VITE_FIREBASE_RECAPTCHA_SITE_KEY: ${VITE_FIREBASE_RECAPTCHA_SITE_KEY:-}
+    image: ai-robopet:latest
     ports:
-      - "3000:3000"
+      - "${PORT:-3000}:3000"
     environment:
       # Optional: without it the AI routes return canned fallback answers.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      APP_URL: ${APP_URL:-http://localhost:3000}
     restart: unless-stopped

@@ -8,6 +8,8 @@ coverage
 !.env.example
 *.log
 .DS_Store
+android
+docs
 Dockerfile
 docker-compose.yml
 .dockerignore

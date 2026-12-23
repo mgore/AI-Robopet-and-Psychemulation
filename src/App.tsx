@@ -31,6 +31,7 @@ import { VendorDirectoryModal } from "./components/modals/VendorDirectoryModal";
 import { GithubWorkflowModal } from "./components/modals/GithubWorkflowModal";
 import { NavigationHeader } from "./components/NavigationHeader";
 import { PhaseStepper } from "./components/PhaseStepper";
+import { IntroWake, shouldShowIntro } from "./components/IntroWake";
 import { generateSimulation } from "./services/simulationService";
 import {
   exportDrawerToPDF as exportDrawerToPDFService,
@@ -102,6 +103,7 @@ import { SUPPLIER_CATALOG, PRESET_PROJECTS } from "./data";
 import { HardwareComponent, RobotProfile, CompatibilityReport, LLMResult, GeneratedScript } from "./types";
 
 export default function App() {
+  const [showIntro, setShowIntro] = useState<boolean>(shouldShowIntro);
   // Profile settings
   const [robotType, setRobotType] = useState<"wheeled_rover" | "robotic_arm" | "hexapod">("wheeled_rover");
   const [customGoal, setCustomGoal] = useState("An autonomous room mapping rover that detects walls and paths.");
@@ -135,7 +137,7 @@ export default function App() {
   const [currentPhase, setCurrentPhase] = useState<1 | 2 | 3 | 4>(1);
 
   // Tab State
-  const [activeTab, setActiveTab] = useState<"diagnostics" | "code" | "concept" | "brain" | "assembly" | "simulation">("diagnostics");
+  const [activeTab, setActiveTab] = useState<"diagnostics" | "code" | "concept" | "brain" | "assembly" | "simulation" | "showcase">("diagnostics");
   const [latestConceptImage, setLatestConceptImage] = useState<string | null>(null);
 
   // Simulation Lab states
@@ -859,6 +861,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 font-sans antialiased selection:bg-cyan-500 selection:text-slate-950 flex flex-col w-full max-w-full overflow-x-hidden">
+      {/* TAP-TO-WAKE INTRO ("Darkness Staring Back") */}
+      {showIntro && <IntroWake onDone={() => setShowIntro(false)} />}
+
       {/* AUTHENTICATION CHOICE MODAL */}
       <AuthModal
         isOpen={isAuthModalOpen}
@@ -916,6 +921,7 @@ export default function App() {
         }}
         onOpenVendorDirectory={() => setIsVendorModalOpen(true)}
         onOpenGithubWorkflow={() => setIsGithubModalOpen(true)}
+        onLoadPreset={loadPreset}
         userDoc={userDoc}
         onOpenAuthModal={() => { setIsAuthModalOpen(true); }}
         triggerNotification={triggerNotification}
@@ -1177,14 +1183,15 @@ export default function App() {
               </div>
 
               {/* TOP TAB NAVIGATOR */}
-              <div className="bg-slate-900/95 backdrop-blur-md rounded-xl border border-slate-800 p-1.5 grid grid-cols-3 sm:grid-cols-6 gap-1 shadow-2xl sticky top-20 z-30">
+              <div className="bg-slate-900/95 backdrop-blur-md rounded-xl border border-slate-800 p-1.5 grid grid-cols-4 sm:grid-cols-7 gap-1 shadow-2xl sticky top-20 z-30">
                 {[
                   { id: "diagnostics", label: "Diagnostics", shortLabel: "Diag", icon: AlertTriangle, color: "text-amber-400 bg-amber-950/30 border-amber-900/40" },
                   { id: "code", label: "Software & Drivers", shortLabel: "Code", icon: FileCode, color: "text-cyan-400 bg-cyan-950/30 border-cyan-900/40" },
                   { id: "concept", label: "Concept & Sketch", shortLabel: "Vision", icon: Sparkles, color: "text-pink-400 bg-pink-950/30 border-pink-900/40" },
                   { id: "brain", label: "LLM Brain & Neural AI", shortLabel: "Brain & AI", icon: Brain, color: "text-violet-400 bg-violet-950/30 border-violet-900/40" },
                   { id: "assembly", label: "Assembly", shortLabel: "Build", icon: Wrench, color: "text-emerald-400 bg-emerald-950/30 border-emerald-900/40" },
-                  { id: "simulation", label: "Simulation", shortLabel: "Sim", icon: MonitorPlay, color: "text-sky-400 bg-sky-950/30 border-sky-900/40" }
+                  { id: "simulation", label: "Simulation", shortLabel: "Sim", icon: MonitorPlay, color: "text-sky-400 bg-sky-950/30 border-sky-900/40" },
+                  { id: "showcase", label: "Community", shortLabel: "Projects", icon: Users, color: "text-rose-400 bg-rose-950/30 border-rose-900/40" }
                 ].map((tab) => {
                   const Icon = tab.icon;
                   const isActive = activeTab === tab.id;
@@ -1245,8 +1252,8 @@ export default function App() {
             />
           )}
 
-          {/* TAB CONTENT: ROBOT CONCEPT STUDIO & SKETCHBOOK GENERATOR (Moved to hidden) */}
-          <div className="hidden">
+          {/* TAB CONTENT: ROBOT CONCEPT STUDIO & SKETCHBOOK GENERATOR */}
+          {activeTab === "concept" && (
             <ConceptAndSketchStudio
               robotType={robotType}
               customGoal={customGoal}
@@ -1259,7 +1266,7 @@ export default function App() {
               }))}
               onImageGenerated={setLatestConceptImage}
             />
-          </div>
+          )}
 
           {/* TAB CONTENT: LLM INTEGRATION INTERFACE */}
           {activeTab === "brain" && (
@@ -1305,7 +1312,23 @@ export default function App() {
             />
           )}
 
-
+          {/* TAB CONTENT: COMMUNITY PROJECT SHOWCASE */}
+          {activeTab === "showcase" && (
+            <CommunityShowcaseTab
+              showcaseSearch={showcaseSearch}
+              setShowcaseSearch={setShowcaseSearch}
+              setCurrentPhase={setCurrentPhase}
+              showcaseProjects={showcaseProjects}
+              selectedShowcaseProject={selectedShowcaseProject}
+              setSelectedShowcaseProject={setSelectedShowcaseProject}
+              setShowcaseCommentInput={setShowcaseCommentInput}
+              showcaseCommentInput={showcaseCommentInput}
+              handleLikeProject={handleLikeProject}
+              activeDrawer={activeDrawer}
+              importMissingParts={importMissingParts}
+              handleAddComment={handleAddComment}
+            />
+          )}
         </div>
 
         {/* COMPLETED PRODUCT SPECIFICATIONS & PHYSICAL REFERENCES SECTION */}
@@ -1384,7 +1407,7 @@ export default function App() {
             exit={{ opacity: 0, y: 50 }}
             className="fixed bottom-6 right-6 z-50 bg-slate-950 border border-cyan-500/40 text-white font-mono text-xs font-semibold px-4 py-3 rounded shadow-[0_4px_25px_rgba(6,182,212,0.3)] flex items-center gap-2"
           >
-            <Sparkles className="w-4 h-4 text-cyan-400 animate-pulse" />
+            <Sparkles className="w-4 h-4 text-violet-400 animate-pulse" />
             <span>{notification}</span>
           </motion.div>
         )}
@@ -1399,6 +1422,10 @@ export default function App() {
 
       <footer className="border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500 font-mono">
         <p>AI RoboPet • Engineered on a Full-Stack Express + React Sandbox</p>
+        <p className="mt-2 space-x-3">
+          <a href="/privacy.html" target="_blank" rel="noopener" className="hover:text-slate-300 underline">Privacy Policy</a>
+          <a href="/delete-account.html" target="_blank" rel="noopener" className="hover:text-slate-300 underline">Delete your account</a>
+        </p>
       </footer>
     </div>
   );

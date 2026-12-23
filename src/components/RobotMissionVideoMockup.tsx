@@ -28,6 +28,9 @@ import {
   Clock
 } from "lucide-react";
 
+const DEFAULT_SIMULATION_NOTICE =
+  "Simulated preview: Veo video generation is unavailable, so no real video was generated. The animation shown is a local mock-up.";
+
 interface RobotMissionVideoMockupProps {
   robotType: "wheeled_rover" | "robotic_arm" | "hexapod";
   customGoal: string;
@@ -79,6 +82,8 @@ export const RobotMissionVideoMockup: React.FC<RobotMissionVideoMockupProps> = (
   const [activeVeoVideoUrl, setActiveVeoVideoUrl] = useState<string | null>(null);
   const [veoError, setVeoError] = useState<string | null>(null);
   const [operationName, setOperationName] = useState<string | null>(null);
+  // Non-null when the current result is a local mock-up rather than a real Veo video
+  const [veoSimulationNotice, setVeoSimulationNotice] = useState<string | null>(null);
 
   // Animation frame ref
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -129,6 +134,8 @@ export const RobotMissionVideoMockup: React.FC<RobotMissionVideoMockupProps> = (
     setVeoProgress(5);
     setVeoStageText("Initializing Veo 3.1 Fast video generation pipeline...");
     setVeoError(null);
+    setVeoSimulationNotice(null);
+    setActiveVeoVideoUrl(null);
 
     const sourceImage = selectedImageSource === "concept" ? conceptImage : uploadedImage;
 
@@ -150,6 +157,9 @@ export const RobotMissionVideoMockup: React.FC<RobotMissionVideoMockupProps> = (
       }
 
       const data = await res.json();
+      if (data.isSimulated) {
+        setVeoSimulationNotice(data.simulationNotice || DEFAULT_SIMULATION_NOTICE);
+      }
       const opName = data.operationName;
       setOperationName(opName);
 
@@ -163,21 +173,22 @@ export const RobotMissionVideoMockup: React.FC<RobotMissionVideoMockupProps> = (
   };
 
   const simulateVeoProgress = () => {
+    setVeoSimulationNotice(DEFAULT_SIMULATION_NOTICE);
     let currentPct = 10;
     const interval = setInterval(() => {
       currentPct += 15;
       setVeoProgress(Math.min(95, currentPct));
 
       if (currentPct < 35) {
-        setVeoStageText("Translating Phase 1 Mission Directives into physical trajectory...");
+        setVeoStageText("Simulation: planning mission trajectory...");
       } else if (currentPct < 70) {
-        setVeoStageText("Synthesizing 1080p photorealistic frame motion & sensor HUD...");
+        setVeoStageText("Simulation: preparing animated preview...");
       } else if (currentPct < 90) {
-        setVeoStageText("Applying authentic optical physics, lighting, and mechanical motion...");
+        setVeoStageText("Simulation: finalizing preview...");
       } else {
         clearInterval(interval);
         setVeoProgress(100);
-        setVeoStageText("Mission video synthesized successfully!");
+        setVeoStageText("Simulated preview ready (no video was generated).");
         setTimeout(() => {
           setIsGeneratingVeo(false);
           setIsPlaying(true);
@@ -198,6 +209,9 @@ export const RobotMissionVideoMockup: React.FC<RobotMissionVideoMockupProps> = (
 
         if (!res.ok) throw new Error("Status check failed");
         const statusData = await res.json();
+        if (statusData.isSimulated) {
+          setVeoSimulationNotice(statusData.simulationNotice || DEFAULT_SIMULATION_NOTICE);
+        }
 
         if (statusData.progressPercent) {
           setVeoProgress(statusData.progressPercent);
@@ -209,7 +223,7 @@ export const RobotMissionVideoMockup: React.FC<RobotMissionVideoMockupProps> = (
         if (statusData.done) {
           clearInterval(pollInterval);
           setVeoProgress(100);
-          setVeoStageText("Video render complete!");
+          setVeoStageText(statusData.isSimulated ? "Simulated preview ready (no video was generated)." : "Video render complete!");
 
           if (!statusData.isSimulated) {
             // Attempt to load generated video binary
@@ -628,7 +642,7 @@ export const RobotMissionVideoMockup: React.FC<RobotMissionVideoMockupProps> = (
       ctx.fillStyle = "#10b981";
       ctx.font = "bold 9px monospace";
       ctx.textAlign = "left";
-      ctx.fillText("● 1080p REAL-LIFE VEO", width - 170, height - 44);
+      ctx.fillText("● SIMULATED PREVIEW", width - 170, height - 44);
       ctx.fillStyle = "#94a3b8";
       ctx.fillText(`ASPECT RATIO: ${aspectRatio}`, width - 170, height - 30);
     }
@@ -655,7 +669,8 @@ export const RobotMissionVideoMockup: React.FC<RobotMissionVideoMockupProps> = (
           "Sensor ping sweep (Ultrasonic / LiDAR) verified",
           "Final target waypoint rendezvous confirmed"
         ],
-        veoModelUsed: "veo-3.1-fast-generate-preview",
+        isSimulated: true,
+        note: "Simulated mission report. No Veo video was generated.",
         aspectRatio,
         timestamp: new Date().toISOString()
       };
@@ -786,10 +801,20 @@ export const RobotMissionVideoMockup: React.FC<RobotMissionVideoMockupProps> = (
                 {isPlaying ? "PLAYING MISSION" : "PAUSED"}
               </span>
               <span className="px-2 py-0.5 rounded bg-black/75 border border-slate-700/80 text-[10px] font-mono text-cyan-300">
-                1080p Real-Life Mock-Up
+                {activeVeoVideoUrl ? "Veo Video" : "Simulated Mock-Up"}
               </span>
             </div>
           </div>
+
+          {veoSimulationNotice && !activeVeoVideoUrl && (
+            <div
+              role="status"
+              className="p-3 bg-amber-950/60 border border-amber-700/70 rounded-lg flex items-start gap-2 text-xs text-amber-200"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+              <span>{veoSimulationNotice}</span>
+            </div>
+          )}
 
           {/* PLAYER TIMELINE CONTROLS */}
           <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">

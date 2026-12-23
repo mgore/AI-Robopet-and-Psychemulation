@@ -45,11 +45,11 @@ export const CompletedProductSpecs: React.FC<CompletedProductSpecsProps> = ({
           Completed Product Schematics & Hardware References
         </h3>
         <p className="text-xs text-slate-400">
-          Review other CAD drafts and physical builds for{" "}
+          Review CAD drafts and physical builds for your active robot profile (
           <span className="text-cyan-400 font-bold uppercase font-mono">
             {robotType.replace("_", " ")}
-          </span>{" "}
-          to guide assembly calibration and housing parameters.
+          </span>
+          ) to guide assembly calibration and housing parameters.
         </p>
       </div>
 

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./cyberpunk.css";
 
 @theme {
   --font-sans: "Inter", "Roboto", ui-sans-serif, system-ui, sans-serif;
